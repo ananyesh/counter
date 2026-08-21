@@ -697,6 +697,11 @@
       <input type="text" id="hex-digit-color" class="opt-hex" value="#ffffff" maxlength="7" />
     </div>
     <div class="opt-row">
+      <label>Gap Digit Color</label>
+      <input type="color" id="opt-gap-digit-color" value="#ffffff" />
+      <input type="text" id="hex-gap-digit-color" class="opt-hex" value="#ffffff" maxlength="7" />
+    </div>
+    <div class="opt-row">
       <label>Gap Text Color</label>
       <input type="color" id="opt-gap-text-color" value="#ffffff" />
       <input type="text" id="hex-gap-text-color" class="opt-hex" value="#ffffff" maxlength="7" />
@@ -980,7 +985,7 @@
         <span class="opt-unit">px</span>
       </div>
       <div style="padding: 12px 0 4px; text-align: center; font-size: 11px; color: #888; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 15px;">
-        Build Version: <strong style="color:#00ff88;">v1.5.0 (Stepped Y-Axis Scaling)</strong>
+        Build Version: <strong style="color:#00ff88;">v1.6.0 (Independent Gap Digit Color)</strong>
       </div>
     </div>
 
@@ -1163,8 +1168,10 @@
         });
       }
 
-      function applyDigitColor() {
-        const c = document.getElementById('opt-digit-color').value;
+      function applyDigitColor(customColor) {
+        const isGap = odoEl && odoEl.id === 'odometer-gap';
+        const inputId = isGap ? 'opt-gap-digit-color' : 'opt-digit-color';
+        const c = customColor || (document.getElementById(inputId)?.value) || '#ffffff';
         odoEl.querySelectorAll('.odo-strip span, .odo-sep').forEach(el => { el.style.color = c; });
       }
 
@@ -2315,7 +2322,12 @@
       trackerA.setOnUpdate(scheduleGapUpdate);
       trackerB.setOnUpdate(scheduleGapUpdate);
 
-      window._applyGapDigitColor = () => gapOdo.applyDigitColor();
+      window._applyGapDigitColor = (c) => {
+        const color = c || (document.getElementById('opt-gap-digit-color')?.value) || '#ffffff';
+        gapOdo.applyDigitColor(color);
+        const gapSign = document.getElementById('gap-sign');
+        if (gapSign) gapSign.style.color = color;
+      };
       window._applyGapFont       = (f) => gapOdo.applyFont(f);
       window._applyGapTextColor  = (c) => { gapHeroEl.style.color = c; };
       window._getPrevAbsGap      = () => prevAbsGap;
@@ -2369,10 +2381,14 @@
 
     function applyDigitColorAll() {
       const c = document.getElementById('opt-digit-color').value;
-      allTrackers.forEach(t => t.odo.applyDigitColor());
-      if (window._applyGapDigitColor) window._applyGapDigitColor();
-      const gapSign = document.getElementById('gap-sign');
-      if (gapSign) gapSign.style.color = c;
+      allTrackers.forEach(t => t.odo.applyDigitColor(c));
+    }
+
+    function applyGapDigitColor() {
+      const el = document.getElementById('opt-gap-digit-color');
+      if (!el) return;
+      const c = el.value;
+      if (window._applyGapDigitColor) window._applyGapDigitColor(c);
     }
 
     function applyFontAll(font) {
@@ -2437,6 +2453,10 @@
     // Digit color
     linkColorHex('opt-digit-color', 'hex-digit-color', () => applyDigitColorAll());
     document.getElementById('opt-digit-color').addEventListener('input', applyDigitColorAll);
+
+    // Gap Digit color
+    linkColorHex('opt-gap-digit-color', 'hex-gap-digit-color', () => applyGapDigitColor());
+    document.getElementById('opt-gap-digit-color')?.addEventListener('input', applyGapDigitColor);
 
     // Gap Text Color
     function applyGapTextColor(val) {
@@ -2922,6 +2942,7 @@
           const gapFont = document.getElementById('opt-gap-font')?.value;
           if (gapFont) applyGapFont(gapFont);
           applyDigitColorAll();
+          applyGapDigitColor();
           const animStyle = document.getElementById('opt-anim-style')?.value;
           if (animStyle) applyAnimStyle(animStyle);
           const gapTextColor = document.getElementById('opt-gap-text-color')?.value;
