@@ -591,8 +591,6 @@
           <option value="roblox-game-players">Roblox Game (Active Players)</option>
           <option value="youtube">YouTube Channel (Mixerno)</option>
           <option value="youtube-sctools">YouTube Channel (SCTools)</option>
-          <option value="youtube-nextcount-studio">Youtube Channel (Next Count Studio)</option>
-          <option value="youtube-nextcount">Youtube Channel (NextCount)</option>
           <option value="tiktok">TikTok Account</option>
           <option value="instagram">Instagram Account</option>
           <option value="twitter">Twitter Account</option>
@@ -1446,49 +1444,6 @@
       return { count, name, pfp, banner };
     }
 
-    const nextCountEntityMetaCache = new Map();
-
-    async function fetchYoutubeNextCountStudio(channelId) {
-      const cleanId = channelId.trim();
-      const res = await fetch(`https://api.nextcounts.com/api/analytics/youtube/channel/${cleanId}?days=91&resolution=daily&limit=1000&includeLegacy=true&includeRecordTimes=true&includeForecast=true&includeGrowth=false`, { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      if (!data || data.success === false || !data.meta) throw new Error('Invalid data');
-
-      const observed = data.meta.eligibility && data.meta.eligibility.observedCount != null ? Number(data.meta.eligibility.observedCount) : null;
-      const name = data.meta.title ? String(data.meta.title).trim() : cleanId;
-
-      let pfp = nextCountEntityMetaCache.get(cleanId) || '';
-      if (!pfp) {
-        try {
-          const eRes = await fetch(`https://api.nextcounts.com/api/platforms/youtube/entity/${cleanId}?countMode=estimated`, { cache: 'no-store' });
-          if (eRes.ok) {
-            const eData = await eRes.json();
-            pfp = eData?.data?.avatar || '';
-            if (pfp) nextCountEntityMetaCache.set(cleanId, pfp);
-          }
-        } catch (_) {}
-      }
-
-      return { count: observed, name, pfp, banner: '' };
-    }
-
-    async function fetchYoutubeNextCount(channelId) {
-      const cleanId = channelId.trim();
-      const res = await fetch(`https://api.nextcounts.com/api/platforms/youtube/entity/${cleanId}?countMode=estimated`, { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      if (!data || data.success === false || !data.data) throw new Error('Invalid data');
-
-      const d = data.data;
-      const count = d.estimatedSubscribers != null ? Number(d.estimatedSubscribers) : (d.currentCount != null ? Number(d.currentCount) : null);
-      const name = d.title ? String(d.title).trim() : cleanId;
-      const pfp = d.avatar || '';
-      if (pfp) nextCountEntityMetaCache.set(cleanId, pfp);
-
-      return { count, name, pfp, banner: '' };
-    }
-
     async function fetchYoutubeSctools(channelId) {
       let cleanId = channelId.trim();
       const sctoolsReq = fetch(`https://ests.sctools.org/api/get/${cleanId}`, { cache: 'no-store' });
@@ -1516,49 +1471,6 @@
       } catch (_) {}
 
       return { count, name, pfp, banner };
-    }
-
-    const nextCountEntityMetaCache = new Map();
-
-    async function fetchYoutubeNextCountStudio(channelId) {
-      const cleanId = channelId.trim();
-      const res = await fetch(`https://api.nextcounts.com/api/analytics/youtube/channel/${cleanId}?days=91&resolution=daily&limit=1000&includeLegacy=true&includeRecordTimes=true&includeForecast=true&includeGrowth=false`, { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      if (!data || data.success === false || !data.meta) throw new Error('Invalid data');
-
-      const observed = data.meta.eligibility && data.meta.eligibility.observedCount != null ? Number(data.meta.eligibility.observedCount) : null;
-      const name = data.meta.title ? String(data.meta.title).trim() : cleanId;
-
-      let pfp = nextCountEntityMetaCache.get(cleanId) || '';
-      if (!pfp) {
-        try {
-          const eRes = await fetch(`https://api.nextcounts.com/api/platforms/youtube/entity/${cleanId}?countMode=estimated`, { cache: 'no-store' });
-          if (eRes.ok) {
-            const eData = await eRes.json();
-            pfp = eData?.data?.avatar || '';
-            if (pfp) nextCountEntityMetaCache.set(cleanId, pfp);
-          }
-        } catch (_) {}
-      }
-
-      return { count: observed, name, pfp, banner: '' };
-    }
-
-    async function fetchYoutubeNextCount(channelId) {
-      const cleanId = channelId.trim();
-      const res = await fetch(`https://api.nextcounts.com/api/platforms/youtube/entity/${cleanId}?countMode=estimated`, { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      if (!data || data.success === false || !data.data) throw new Error('Invalid data');
-
-      const d = data.data;
-      const count = d.estimatedSubscribers != null ? Number(d.estimatedSubscribers) : (d.currentCount != null ? Number(d.currentCount) : null);
-      const name = d.title ? String(d.title).trim() : cleanId;
-      const pfp = d.avatar || '';
-      if (pfp) nextCountEntityMetaCache.set(cleanId, pfp);
-
-      return { count, name, pfp, banner: '' };
     }
 
     async function fetchTiktok(username) {
@@ -1736,10 +1648,6 @@
             fetchFn = fetchYoutube;
           } else if (trackedType === 'youtube-sctools') {
             fetchFn = fetchYoutubeSctools;
-          } else if (trackedType === 'youtube-nextcount-studio') {
-            fetchFn = fetchYoutubeNextCountStudio;
-          } else if (trackedType === 'youtube-nextcount') {
-            fetchFn = fetchYoutubeNextCount;
           } else if (trackedType === 'roblox-game-visits') {
             fetchFn = id => fetchRobloxGame(id, 'visits');
           } else if (trackedType === 'roblox-game-players') {
@@ -1799,7 +1707,7 @@
               bannerWrap.style.background = 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)';
             } else if (trackedType === 'tiktok') {
               bannerWrap.style.background = 'linear-gradient(135deg, #010101 0%, #fe0979 50%, #00f2fe 100%)';
-            } else if (trackedType.startsWith('youtube')) {
+            } else if (trackedType === 'youtube' || trackedType === 'youtube-sctools') {
               bannerWrap.style.background = 'linear-gradient(135deg, #2b0000 0%, #8b0000 100%)';
             } else if (trackedType === 'twitter') {
               bannerWrap.style.background = 'linear-gradient(135deg, #1DA1F2 0%, #0d8ecf 100%)';
@@ -1902,7 +1810,7 @@
 
       function updatePlaceholder() {
         const val = typeSelect.value;
-        if (val.startsWith('youtube')) {
+        if (val === 'youtube' || val === 'youtube-sctools') {
           inputEl.placeholder = "Channel ID";
         } else if (val === 'roblox') {
           inputEl.placeholder = "Group ID";
